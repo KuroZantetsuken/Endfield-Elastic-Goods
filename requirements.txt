@@ -1,0 +1,11 @@
+# Computer Vision & Image Processing
+opencv-python
+numpy
+Pillow
+
+# Windows Integration & Input Simulation
+pywin32
+pydirectinput
+
+# Graphical User Interface
+dearpygui
