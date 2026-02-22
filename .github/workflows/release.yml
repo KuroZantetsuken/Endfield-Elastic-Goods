@@ -1,0 +1,83 @@
+name: Build Release
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'main.py'
+      - 'src/**'
+      - 'ElasticGoodsOCR.spec'
+      - 'requirements.txt'
+  workflow_dispatch:
+
+jobs:
+  release:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install pyinstaller
+          pip install -r requirements.txt
+
+      - name: Build Executable
+        run: |
+          pyinstaller ElasticGoodsOCR.spec
+
+      - name: Generate Changelog
+        id: changelog
+        shell: bash
+        run: |
+          # Get the latest tag
+          LATEST_TAG=$(git describe --tags --abbrev=0 2>/dev/null || echo "")
+          
+          if [ -z "$LATEST_TAG" ]; then
+            # No tags found, get all commits
+            CHANGELOG=$(git log --pretty=format:"* %s (%h)" --no-merges)
+          else
+            # Get commits since the latest tag
+            CHANGELOG=$(git log ${LATEST_TAG}..HEAD --pretty=format:"* %s (%h)" --no-merges)
+          fi
+          
+          # If changelog is empty (e.g. we are on the tag itself), fallback to last commit
+          if [ -z "$CHANGELOG" ]; then
+            CHANGELOG=$(git log -1 --pretty=format:"* %s (%h)")
+          fi
+
+          # Escape for GitHub Actions output (handling newlines)
+          # Use a heredoc for multiline output to GITHUB_OUTPUT
+          echo "changelog<<EOF" >> $GITHUB_OUTPUT
+          echo "$CHANGELOG" >> $GITHUB_OUTPUT
+          echo "EOF" >> $GITHUB_OUTPUT
+
+      - name: Create Versioned Release
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v1
+        with:
+          tag_name: v${{ github.run_number }}
+          name: v${{ github.run_number }}
+          body: |
+            ### Changes since last release:
+            ${{ steps.changelog.outputs.changelog }}
+                        
+            > [!NOTE]
+            > This is an automated build containing the ElasticGoodsOCR executable.
+          files: dist/ElasticGoodsOCR.exe
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
