@@ -136,6 +136,9 @@ class EndfieldGUI:
         logger.info("Initiating automation sequence...")
         self._all_items, self._row_items = [], {}
         self._tiered_suggestions = None
+        self._highlighted = False
+        self._winner_index = -1
+        self._best_buy_index = -1
         if dpg.does_item_exist("suggestion_group"):
             dpg.hide_item("suggestion_group")
         self._reset_items_table()
