@@ -74,9 +74,10 @@ def run_debug_sequence(app: Any, capture: bool = True) -> None:
     logger.info("Returning to Main UI and populating data...")
     app.overlay.hide()
     app._reset_items_table()
-    app._all_items, app._row_items = [], {}
+    app._all_items, app._row_items, app._owned_row_items = [], {}, {}
     fake_items = []
     for i in range(1, 13):
+        is_owned = i <= 4
         my_price = random.randint(300, 5400)
         friend_price = random.randint(300, 5400)
         profit = friend_price - my_price
@@ -85,6 +86,7 @@ def run_debug_sequence(app: Any, capture: bool = True) -> None:
             "my_price": my_price,
             "friend_price": friend_price,
             "profit": profit,
+            "is_owned": is_owned,
         }
         fake_items.append(item)
     for item in fake_items:
@@ -98,12 +100,12 @@ def run_debug_sequence(app: Any, capture: bool = True) -> None:
             profit=item["profit"],
             center=(0, 0),
             scene_dims=(1920, 1080),
+            is_owned=item["is_owned"],
         )
     for _ in range(5):
         app._handle_ui_events()
         dpg.render_dearpygui_frame()
     dpg.set_value("status_text", "STOPPED")
-
     app._tiered_suggestions = debug_state.tiered_suggestions
     app._handle_ui_events()
     dpg.render_dearpygui_frame()
