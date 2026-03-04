@@ -41,6 +41,7 @@ class EndfieldGUI:
         self.item_queue: queue.Queue = queue.Queue()
         self.is_running: bool = False
         self._row_items: Dict[int, Any] = {}
+        self._owned_row_items: Dict[int, Any] = {}
         self.font_header: Optional[Union[int, str]] = None
         self.font_tiny: Optional[Union[int, str]] = None
         self.font_button: Optional[Union[int, str]] = None
@@ -134,7 +135,7 @@ class EndfieldGUI:
         if self.is_running:
             return
         logger.info("Initiating automation sequence...")
-        self._all_items, self._row_items = [], {}
+        self._all_items, self._row_items, self._owned_row_items = [], {}, {}
         self._tiered_suggestions = None
         self._highlighted = False
         self._winner_index = -1
@@ -215,38 +216,44 @@ class EndfieldGUI:
             for aid in accent_ids:
                 if dpg.does_item_exist(aid):
                     dpg.configure_item(aid, color=text_accent_color)
-            for idx, tags in self._row_items.items():
-                for t in tags.get("text_items", []):
-                    dpg.configure_item(t, color=text_color)
-                pt, pv = tags.get("profit_text"), tags.get("profit_val")
-                if pt:
-                    pc = text_color
-                    if pv is not None:
-                        if self._highlighted and idx == self._winner_index:
-                            pc = config.COLORS["pink"]
-                    dpg.configure_item(pt, color=pc)
-                if self._highlighted and idx == self._best_buy_index:
-                    if len(tags["text_items"]) > 1:
-                        dpg.configure_item(tags["text_items"][1], color=config.COLORS["cyan"])
-                sb = tags.get("status_btn")
-                if sb and dpg.does_item_exist(sb):
-                    theme_to_bind = self.theme_manager.status_theme
-                    if self._highlighted:
-                        if idx == self._winner_index:
-                            theme_to_bind = self.theme_manager.create_winner_theme(config.COLORS["pink"])
-                        elif idx == self._best_buy_index:
-                            theme_to_bind = self.theme_manager.create_winner_theme(config.COLORS["cyan"])
-                    dpg.bind_item_theme(sb, theme_to_bind)
-            if dpg.does_item_exist("items_table"):
-                with dpg.theme() as t_theme:
-                    with dpg.theme_component(dpg.mvTable):
-                        dpg.add_theme_color(dpg.mvThemeCol_TableHeaderBg, accent_color)
-                        dpg.add_theme_color(dpg.mvThemeCol_Text, text_color)
-                        dpg.add_theme_style(dpg.mvStyleVar_CellPadding, 8, 8)
-                        dpg.add_theme_style(dpg.mvStyleVar_ScrollbarSize, 0)
-                dpg.bind_item_theme("items_table", t_theme)
-                if self.font_button:
-                    dpg.bind_item_font("items_table", self.font_button)
+            for rows in [self._row_items, self._owned_row_items]:
+                for idx, tags in rows.items():
+                    for t in tags.get("text_items", []):
+                        dpg.configure_item(t, color=text_color)
+                    pt, pv = tags.get("profit_text"), tags.get("profit_val")
+                    if pt:
+                        pc = text_color
+                        if pv is not None:
+                            if self._highlighted and idx == self._winner_index and rows == self._row_items:
+                                pc = config.COLORS["pink"]
+                            elif rows == self._owned_row_items and pv >= config.TIER_B_PROFIT_MIN:
+                                pc = config.COLORS["pink"]
+                        dpg.configure_item(pt, color=pc)
+                    if self._highlighted and idx == self._best_buy_index and rows == self._row_items:
+                        if len(tags["text_items"]) > 1:
+                            dpg.configure_item(tags["text_items"][1], color=config.COLORS["cyan"])
+                    sb = tags.get("status_btn")
+                    if sb and dpg.does_item_exist(sb):
+                        theme_to_bind = self.theme_manager.status_theme
+                        if self._highlighted:
+                            if idx == self._winner_index and rows == self._row_items:
+                                theme_to_bind = self.theme_manager.create_winner_theme(config.COLORS["pink"])
+                            elif idx == self._best_buy_index and rows == self._row_items:
+                                theme_to_bind = self.theme_manager.create_winner_theme(config.COLORS["cyan"])
+                            elif rows == self._owned_row_items and pv >= config.TIER_B_PROFIT_MIN:
+                                theme_to_bind = self.theme_manager.create_winner_theme(config.COLORS["pink"])
+                        dpg.bind_item_theme(sb, theme_to_bind)
+            for table in ["items_table", "owned_items_table"]:
+                if dpg.does_item_exist(table):
+                    with dpg.theme() as t_theme:
+                        with dpg.theme_component(dpg.mvTable):
+                            dpg.add_theme_color(dpg.mvThemeCol_TableHeaderBg, accent_color)
+                            dpg.add_theme_color(dpg.mvThemeCol_Text, text_color)
+                            dpg.add_theme_style(dpg.mvStyleVar_CellPadding, 8, 8)
+                            dpg.add_theme_style(dpg.mvStyleVar_ScrollbarSize, 0)
+                    dpg.bind_item_theme(table, t_theme)
+                    if self.font_button:
+                        dpg.bind_item_font(table, self.font_button)
             self._update_titlebar(is_light)
             self.draw_decorations()
 
@@ -368,7 +375,6 @@ class EndfieldGUI:
                         with dpg.theme() as tight_spacing_theme:
                             with dpg.theme_component(dpg.mvAll):
                                 dpg.add_theme_style(dpg.mvStyleVar_ItemSpacing, 4, -4)
-
                         with dpg.group(horizontal=False):
                             with dpg.group(horizontal=True):
                                 dpg.add_button(
@@ -407,7 +413,6 @@ class EndfieldGUI:
                                     )
                                     if self.font_data:
                                         dpg.bind_item_font(dpg.last_item(), self.font_data)
-
                         with dpg.group(horizontal=False):
                             with dpg.group(horizontal=True):
                                 dpg.add_button(
@@ -446,7 +451,6 @@ class EndfieldGUI:
                                     )
                                     if self.font_data:
                                         dpg.bind_item_font(dpg.last_item(), self.font_data)
-
                         with dpg.group(horizontal=False):
                             with dpg.group(horizontal=True):
                                 dpg.add_button(
@@ -487,6 +491,33 @@ class EndfieldGUI:
                                         dpg.bind_item_font(dpg.last_item(), self.font_data)
             dpg.add_separator(tag="suggestion_separator", show=False)
             with dpg.child_window(border=False, width=-1, height=-1, no_scrollbar=True):
+                with dpg.group(tag="owned_section", show=False):
+                    dpg.add_text("OWNED", tag="accent_owned_header", indent=config.HUD_MARGIN + 10)
+                    dpg.bind_item_theme(dpg.last_item(), self.theme_manager.accent_text_theme)
+                    if self.font_tiny:
+                        dpg.bind_item_font(dpg.last_item(), self.font_tiny)
+                    with dpg.table(
+                        header_row=True,
+                        tag="owned_items_table",
+                        freeze_rows=1,
+                        borders_innerH=False,
+                        borders_outerH=False,
+                        borders_innerV=False,
+                        borders_outerV=False,
+                        policy=dpg.mvTable_SizingStretchProp,
+                        pad_outerX=True,
+                    ):
+                        dpg.add_table_column(label="      ID", width_fixed=True, init_width_or_weight=40)
+                        dpg.add_table_column(label="LOCAL", width_stretch=True, init_width_or_weight=1.0)
+                        dpg.add_table_column(label="FRIEND", width_stretch=True, init_width_or_weight=1.0)
+                        dpg.add_table_column(label="PROFIT", width_stretch=True, init_width_or_weight=1.0)
+                    dpg.add_spacer(height=8)
+                    dpg.add_separator()
+                    dpg.add_spacer(height=8)
+                dpg.add_text("MARKET", tag="accent_market_header", indent=config.HUD_MARGIN + 10)
+                dpg.bind_item_theme(dpg.last_item(), self.theme_manager.accent_text_theme)
+                if self.font_tiny:
+                    dpg.bind_item_font(dpg.last_item(), self.font_tiny)
                 with dpg.table(
                     header_row=True,
                     tag="items_table",
@@ -526,32 +557,35 @@ class EndfieldGUI:
 
     def _reset_items_table(self) -> None:
         """Clear and recreate the items table columns."""
-        if dpg.does_item_exist("items_table"):
-            dpg.delete_item("items_table", children_only=True)
-            dpg.add_table_column(
-                label="      ID",
-                width_fixed=True,
-                init_width_or_weight=80,
-                parent="items_table",
-            )
-            dpg.add_table_column(
-                label="LOCAL",
-                width_stretch=True,
-                init_width_or_weight=1.0,
-                parent="items_table",
-            )
-            dpg.add_table_column(
-                label="FRIEND",
-                width_stretch=True,
-                init_width_or_weight=1.0,
-                parent="items_table",
-            )
-            dpg.add_table_column(
-                label="PROFIT",
-                width_stretch=True,
-                init_width_or_weight=1.0,
-                parent="items_table",
-            )
+        if dpg.does_item_exist("owned_section"):
+            dpg.hide_item("owned_section")
+        for table in ["items_table", "owned_items_table"]:
+            if dpg.does_item_exist(table):
+                dpg.delete_item(table, children_only=True)
+                dpg.add_table_column(
+                    label="      ID",
+                    width_fixed=True,
+                    init_width_or_weight=80,
+                    parent=table,
+                )
+                dpg.add_table_column(
+                    label="LOCAL",
+                    width_stretch=True,
+                    init_width_or_weight=1.0,
+                    parent=table,
+                )
+                dpg.add_table_column(
+                    label="FRIEND",
+                    width_stretch=True,
+                    init_width_or_weight=1.0,
+                    parent=table,
+                )
+                dpg.add_table_column(
+                    label="PROFIT",
+                    width_stretch=True,
+                    init_width_or_weight=1.0,
+                    parent=table,
+                )
 
     def run(self) -> None:
         """Main entry point to start the GUI application."""
@@ -593,10 +627,8 @@ class EndfieldGUI:
                     if atype == "BUY":
                         atype = "STOCK"
                     idx = sugg.get("index", -1) + 1
-
                     line1 = atype
                     line2 = f"ITEM #{idx}"
-
                     if atype == "SELL":
                         dpg.bind_item_theme(tag_1, self.theme_manager.sell_btn_theme)
                     else:
@@ -724,6 +756,9 @@ class EndfieldGUI:
             text_color = (26, 26, 26) if self.current_theme == "light" else (245, 245, 245)
             for itm in items:
                 self._add_table_row(itm, text_color)
+                if itm.get("is_owned") and dpg.does_item_exist("owned_section"):
+                    if not dpg.is_item_shown("owned_section"):
+                        dpg.show_item("owned_section")
         except Exception:
             pass
 
@@ -732,14 +767,16 @@ class EndfieldGUI:
         :param item: Data dictionary for the row.
         :param text_color: Active theme text color.
         """
-        idx, prof = item["index"], item["profit"]
+        idx, prof, is_owned = item["index"], item["profit"], item.get("is_owned", False)
         tags = {"text_items": [], "status_btn": 0, "profit_text": 0, "profit_val": prof}
-        with dpg.table_row(parent="items_table"):
+        table_tag = "owned_items_table" if is_owned else "items_table"
+        with dpg.table_row(parent=table_tag):
             with dpg.group(horizontal=True):
                 dpg.add_spacer(width=4)
                 with dpg.group():
                     dpg.add_spacer(height=2)
-                    tags["status_btn"] = dpg.add_button(label="", width=4, height=20, tag=f"status_line_{idx}")
+                    btn_tag = f"{'owned_' if is_owned else ''}status_line_{idx}"
+                    tags["status_btn"] = dpg.add_button(label="", width=4, height=20, tag=btn_tag)
                     dpg.bind_item_theme(tags["status_btn"], self.theme_manager.status_theme)
                 dpg.add_spacer(width=2)
                 tidx = dpg.add_text(f"{idx:02d}", color=text_color)
@@ -753,22 +790,32 @@ class EndfieldGUI:
                 if self.font_data:
                     dpg.bind_item_font(t, self.font_data)
             pc = text_color
+            if is_owned and prof is not None and prof >= config.TIER_B_PROFIT_MIN:
+                pc = config.COLORS["pink"]
             val_str = f"{prof:+d}" if (prof is not None and prof != 0) else ("0" if prof == 0 else "---")
             tp = dpg.add_text(val_str, color=pc)
             tags["profit_text"] = tp
             if self.font_data:
                 dpg.bind_item_font(tp, self.font_data)
-        self._row_items[idx] = tags
+            if is_owned and prof is not None and prof >= config.TIER_B_PROFIT_MIN:
+                if self.font_data_bold:
+                    dpg.bind_item_font(tp, self.font_data_bold)
+                dpg.bind_item_theme(tags["status_btn"], self.theme_manager.create_winner_theme(config.COLORS["pink"]))
+        if is_owned:
+            self._owned_row_items[idx] = tags
+        else:
+            self._row_items[idx] = tags
 
     def _update_automation_results(self) -> None:
         """Check for automation completion and highlight results."""
         st = dpg.get_value("status_text")
         if st == "STOPPED" and self._all_items and not self._highlighted:
-            profits = [int(i["profit"]) for i in self._all_items if i.get("profit") is not None]
+            market_results = [i for i in self._all_items if not i.get("is_owned")]
+            profits = [int(i["profit"]) for i in market_results if i.get("profit") is not None]
             if profits:
                 mp = max(profits)
                 if mp > 0:
-                    win = next((i for i in self._all_items if i.get("profit") == mp), None)
+                    win = next((i for i in market_results if i.get("profit") == mp), None)
                     if win:
                         self._winner_index = int(win["index"])
                         if self._winner_index in self._row_items:
@@ -780,10 +827,10 @@ class EndfieldGUI:
                             dpg.configure_item(tags["profit_text"], color=config.COLORS["pink"])
                             if self.font_data_bold:
                                 dpg.bind_item_font(tags["profit_text"], self.font_data_bold)
-            prices = [int(i["my_price"]) for i in self._all_items if i.get("my_price") is not None]
+            prices = [int(i["my_price"]) for i in market_results if i.get("my_price") is not None]
             if prices:
                 min_p = min(prices)
-                best_buy = next((i for i in self._all_items if i.get("my_price") == min_p), None)
+                best_buy = next((i for i in market_results if i.get("my_price") == min_p), None)
                 if best_buy:
                     self._best_buy_index = int(best_buy["index"])
                     if self._best_buy_index in self._row_items:
