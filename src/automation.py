@@ -314,7 +314,9 @@ class AutomationController:
                 roi_crop, config.COLOR_LOCAL_PRICE, debug_name=f"item_{item_data['index']}_grid_price"
             )
         if grid_price is None:
-            self._log(f"Failed to read grid price for {'Owned' if is_owned else 'Market'} item #{item_data['index'] + 1}. Skipping.")
+            self._log(
+                f"Failed to read grid price for {'Owned' if is_owned else 'Market'} item #{item_data['index'] + 1}. Skipping."
+            )
             return
         self._log(f"Item #{item_data['index'] + 1} - Grid Price: {grid_price}")
         cx, cy = item_data["center"]
@@ -353,14 +355,18 @@ class AutomationController:
             sell_price = max(updated_local_price, friend_price)
             profit = sell_price - grid_price
             local_price_to_store = updated_local_price
-            self._log(f"Item #{item_data['index'] + 1} - Buy: {grid_price} | Updated Local: {updated_local_price} | Friend: {friend_price} | Profit: {profit}")
+            self._log(
+                f"Item #{item_data['index'] + 1} - Buy: {grid_price} | Updated Local: {updated_local_price} | Friend: {friend_price} | Profit: {profit}"
+            )
         else:
             if friend_price is None or grid_price is None:
                 self._log("Missing price data for Market item evaluation.")
                 return
             profit = friend_price - grid_price
             local_price_to_store = grid_price
-            self._log(f"Item #{item_data['index'] + 1} - Local: {grid_price} | Friend: {friend_price} | Profit: {profit}")
+            self._log(
+                f"Item #{item_data['index'] + 1} - Local: {grid_price} | Friend: {friend_price} | Profit: {profit}"
+            )
         if local_price_to_store is None:
             self._log("Failed to determine local price to store.")
             return
