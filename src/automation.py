@@ -4,9 +4,10 @@ interaction, and safety components.
 """
 
 import time
-from dataclasses import dataclass
-from typing import Any, Callable, Dict, Optional, Tuple
+from dataclasses import dataclass, field
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
+import numpy as np
 import pydirectinput
 
 from src.config import config
@@ -23,6 +24,8 @@ class ScanState:
     :param min_local_price: The lowest local price found so far.
     :param best_sell_item: Data for the best selling opportunity (highest profit).
     :param best_buy_item: Data for the best buying opportunity (lowest local price).
+    :param owned_items: List of scanned items in the owned section.
+    :param market_items: List of scanned items in the market section.
     """
 
     is_running: bool = False
@@ -30,6 +33,8 @@ class ScanState:
     min_local_price: float = float("inf")
     best_sell_item: Optional[Dict[str, Any]] = None
     best_buy_item: Optional[Dict[str, Any]] = None
+    owned_items: List[Dict[str, Any]] = field(default_factory=list)
+    market_items: List[Dict[str, Any]] = field(default_factory=list)
 
     def update_candidates(
         self,
@@ -39,6 +44,7 @@ class ScanState:
         profit: int,
         center: Tuple[int, int],
         scene_dims: Tuple[int, int],
+        is_owned: bool = False,
     ) -> None:
         """Updates best buy/sell candidates based on strategy thresholds.
         :param index: The index of the item in the grid.
@@ -47,29 +53,28 @@ class ScanState:
         :param profit: Calculated profit (friend - local).
         :param center: Center coordinates of the item (x, y).
         :param scene_dims: Dimensions of the scene (height, width).
+        :param is_owned: Whether the item is from the owned section.
         """
-        if profit > self.max_profit:
-            self.max_profit = float(profit)
-            self.best_sell_item = {
-                "index": index,
-                "local_price": local_price,
-                "friend_price": friend_price,
-                "profit": profit,
-                "center": center,
-                "scene_dims": scene_dims,
-                "type": "SELL",
-            }
-        if local_price < self.min_local_price:
-            self.min_local_price = float(local_price)
-            self.best_buy_item = {
-                "index": index,
-                "local_price": local_price,
-                "friend_price": friend_price,
-                "profit": profit,
-                "center": center,
-                "scene_dims": scene_dims,
-                "type": "BUY",
-            }
+        item_data = {
+            "index": index,
+            "local_price": local_price,
+            "friend_price": friend_price,
+            "profit": profit,
+            "center": center,
+            "scene_dims": scene_dims,
+            "type": "SELL" if profit > 0 else "BUY",
+            "is_owned": is_owned,
+        }
+        if is_owned:
+            self.owned_items.append(item_data)
+        else:
+            self.market_items.append(item_data)
+            if profit > self.max_profit:
+                self.max_profit = float(profit)
+                self.best_sell_item = item_data
+            if local_price < self.min_local_price:
+                self.min_local_price = float(local_price)
+                self.best_buy_item = item_data
 
     @property
     def tiered_suggestions(self) -> Dict[str, Optional[Dict[str, Any]]]:
@@ -184,11 +189,18 @@ class AutomationController:
         self.client.activate()
         if self._check_abort():
             return
-        self._log("Navigating to grid bottom...")
-        self._scroll_to_grid_end()
+        self._log("Scanning 'Owned' section...")
+        self._click_normalized(*config.OWNED_SECTION_ICON_POS)
         if self._check_abort():
             return
-        self._scan_and_process_grid()
+        self._scan_section(is_owned=True)
+        if self._check_abort():
+            return
+        self._log("Scanning 'Market' section...")
+        self._click_normalized(*config.MARKET_SECTION_ICON_POS)
+        if self._check_abort():
+            return
+        self._scan_section(is_owned=False)
         self._log("Workflow complete.")
         best_sell = self.state.best_sell_item
         best_buy = self.state.best_buy_item
@@ -205,36 +217,55 @@ class AutomationController:
         else:
             self._log("No definitive action suggested.")
 
-    def _scroll_to_grid_end(self) -> None:
-        """Scrolls the grid to the bottom to ensure all items are loaded."""
-        rect = self.client.get_window_rect()
-        if rect:
-            x, y, w, h = rect
-            pydirectinput.moveTo(x + w // 2, y + h // 2)
-            time.sleep(config.DELAY_MINIMAL)
-        self.client.scroll(-2)
-        time.sleep(config.DELAY_SCROLL_SETTLE)
-
-    def _click_normalized(self, x_pct: float, y_pct: float) -> None:
-        """Clicks a point on the client window using normalized coordinates.
-        :param x_pct: Horizontal percentage (0.0 to 1.0).
-        :param y_pct: Vertical percentage (0.0 to 1.0).
+    def _scan_section(self, is_owned: bool) -> None:
+        """Scans the current section for items based on the 'Market' boundary.
+        :param is_owned: True if scanning the 'Owned' section, False for 'Market'.
         """
-        self.client.click(x_pct, y_pct)
-
-    def _scan_and_process_grid(self) -> None:
-        """Dynamically detects item cards based on their yellow bottom borders."""
-        self._log("Starting dynamic grid scan...")
-        import cv2
-
         screenshot = self.client.get_screenshot()
         if screenshot is None:
-            self._log("Failed to get screenshot for dynamic scan.", level="error")
+            self._log("Failed to get screenshot for section scan.", level="error")
             return
+        market_y = self.vision.find_text_y_coordinate(
+            screenshot,
+            "Market",
+            config.MARKET_TEXT_COLOR,
+            debug_name=f"section_scan_{'owned' if is_owned else 'market'}",
+        )
+        if market_y is None:
+            self._log("Could not find 'Market' text boundary.", level="error")
+            return
+        self._log(f"'Market' boundary found at Y={market_y:.3f}")
+        if config.DEBUG_MODE:
+            import cv2
+
+            debug_img = screenshot.copy()
+            h, w = debug_img.shape[:2]
+            y_px = int(market_y * h)
+            cv2.line(debug_img, (0, y_px), (w, y_px), (0, 0, 255), 2)
+            save_image(debug_img, "market_boundary", debug_only=True)
+        items = self._detect_items(screenshot)
+        if not items:
+            self._log("No items detected in this section.")
+            return
+        if is_owned:
+            filtered_items = [item for item in items if item["y_coord"] < market_y]
+        else:
+            filtered_items = [item for item in items if item["y_coord"] > market_y]
+        self._log(f"Processing {len(filtered_items)} items in section.")
+        for i, item_data in enumerate(filtered_items):
+            if self._check_abort() or not self.state.is_running:
+                break
+            self._process_item(item_data, is_owned)
+
+    def _detect_items(self, screenshot: np.ndarray) -> List[Dict[str, Any]]:
+        """Detects item cards in the given screenshot.
+        :param screenshot: The image to scan for items.
+        :return: A list of item data dictionaries.
+        """
+        import cv2
+
         scene_h, scene_w = screenshot.shape[:2]
-        save_image(screenshot, "grid", debug_only=True)
         mask = self.vision.create_color_mask(screenshot, config.COLOR_ITEM_BORDER)
-        save_image(mask, "grid_mask", debug_only=True)
         contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
         raw_items = []
         target_aspect = config.ITEM_BORDER_ASPECT_RATIO
@@ -245,8 +276,6 @@ class AutomationController:
                 continue
             aspect_ratio = w / float(h)
             w_pct = w / float(scene_w)
-            if w_pct > 0.05 and config.DEBUG_MODE:
-                self._log(f"Contour at {x},{y} - w:{w}({w_pct:.4f}) h:{h} aspect:{aspect_ratio:.2f}")
             if (
                 abs(aspect_ratio - target_aspect) / target_aspect < 0.15
                 and abs(w_pct - target_w_pct) / target_w_pct < 0.10
@@ -266,64 +295,122 @@ class AutomationController:
                         "x_coord": center_x_pct,
                     }
                 )
-        debug_img = screenshot.copy()
-        for item in raw_items:
-            x1 = int(item["roi"][0] * scene_w)
-            y1 = int(item["roi"][1] * scene_h)
-            x2 = int(item["roi"][2] * scene_w)
-            y2 = int(item["roi"][3] * scene_h)
-            cv2.rectangle(debug_img, (x1, y1), (x2, y2), (0, 255, 0), 2)
-        save_image(debug_img, "grid_regions", debug_only=True)
         raw_items.sort(key=lambda item: (round(item["y_coord"], 1), item["x_coord"]))
-        item_coordinates = []
         for i, item in enumerate(raw_items):
             item["index"] = i
-            item_coordinates.append(item)
-        total_slots = len(item_coordinates)
-        self._log(f"Generated coordinates for {total_slots} potential slots.")
-        if total_slots == 0:
-            self._log("No valid items detected on screen.", level="error")
-            return
-        for i, item_data in enumerate(item_coordinates):
-            if self._check_abort() or not self.state.is_running:
-                break
-            self._log(f"Checking slot {i + 1}/{total_slots}...")
-            screenshot = self.client.get_screenshot()
-            if screenshot is None:
-                self._log("Screenshot failed, skipping slot.")
-                continue
+        return raw_items
+
+    def _process_item(self, item_data: Dict[str, Any], is_owned: bool) -> None:
+        """Processes a single item: clicks, scans prices, and evaluates.
+        :param item_data: Data about the item to process.
+        :param is_owned: Whether the item is in the 'Owned' section.
+        """
+        self._log(f"Processing item #{item_data['index'] + 1}...")
+        grid_price = None
+        screenshot = self.client.get_screenshot()
+        if screenshot is not None:
             roi_crop = self.vision.crop_roi(screenshot, item_data["roi"])
-            save_image(roi_crop, f"slot_{i + 1:02d}_local", debug_only=True)
-            local_price = self.vision.extract_numeric_value(
-                roi_crop, config.COLOR_LOCAL_PRICE, debug_name=f"slot_{i + 1:02d}_local_mask"
+            grid_price = self.vision.extract_numeric_value(
+                roi_crop, config.COLOR_LOCAL_PRICE, debug_name=f"item_{item_data['index']}_grid_price"
             )
-            if local_price is None:
-                self._log(f"Slot {i + 1} appears empty. Skipping.")
-                continue
-            self._log(f"Local Price: {local_price}")
-            cx, cy = item_data["center"]
-            self._click_normalized(cx, cy)
-            fx, fy = config.FRIEND_BUTTON_POS
-            self._click_normalized(fx, fy)
-            friend_price = self._scan_friend_price(item_index=i + 1)
-            if friend_price is None:
-                self._log(
-                    f"Could not read friend price for item {i + 1}. Skipping.",
-                    level="error",
+        if grid_price is None:
+            self._log(f"Failed to read grid price for {'Owned' if is_owned else 'Market'} item #{item_data['index'] + 1}. Skipping.")
+            return
+        self._log(f"Item #{item_data['index'] + 1} - Grid Price: {grid_price}")
+        cx, cy = item_data["center"]
+        self._click_normalized(cx, cy)
+        time.sleep(config.DELAY_MINIMAL)
+        updated_local_price = None
+        if is_owned:
+            time.sleep(0.2)
+            screenshot = self.client.get_screenshot()
+            if screenshot is not None:
+                roi_crop = self.vision.crop_roi(screenshot, config.OWNED_LOCAL_PRICE_ROI)
+                updated_local_price = self.vision.extract_numeric_value(
+                    roi_crop, config.OWNED_LOCAL_PRICE_COLOR, debug_name=f"item_{item_data['index']}_owned_local_price"
                 )
+            if updated_local_price is None:
+                self._log("Failed to read updated local price for Owned item. Skipping.")
                 pydirectinput.press("esc")
-                time.sleep(config.DELAY_MINIMAL)
-                pydirectinput.press("esc")
-                time.sleep(config.DELAY_MINIMAL)
-                continue
-            self._log(f"Friend Price: {friend_price}")
-            scene_dims = screenshot.shape[:2]
-            center_px = (int(cx * scene_dims[1]), int(cy * scene_dims[0]))
-            self._evaluate_item(item_data["index"], local_price, friend_price, center_px, scene_dims)
+                return
+            else:
+                self._log(f"Item #{item_data['index'] + 1} - Updated Local Price: {updated_local_price}")
+        fx, fy = config.FRIEND_BUTTON_POS
+        self._click_normalized(fx, fy)
+        time.sleep(config.DELAY_MINIMAL)
+        friend_price = self._scan_friend_price(item_index=item_data["index"] + 1)
+        if friend_price is None:
+            self._log(f"Could not read friend price for item #{item_data['index'] + 1}. Skipping.", level="error")
             pydirectinput.press("esc")
             time.sleep(config.DELAY_MINIMAL)
             pydirectinput.press("esc")
-            time.sleep(config.DELAY_MINIMAL)
+            return
+        local_price_to_store = None
+        if is_owned:
+            if updated_local_price is None or friend_price is None or grid_price is None:
+                self._log("Missing price data for Owned item evaluation.")
+                return
+            sell_price = max(updated_local_price, friend_price)
+            profit = sell_price - grid_price
+            local_price_to_store = updated_local_price
+            self._log(f"Item #{item_data['index'] + 1} - Buy: {grid_price} | Updated Local: {updated_local_price} | Friend: {friend_price} | Profit: {profit}")
+        else:
+            if friend_price is None or grid_price is None:
+                self._log("Missing price data for Market item evaluation.")
+                return
+            profit = friend_price - grid_price
+            local_price_to_store = grid_price
+            self._log(f"Item #{item_data['index'] + 1} - Local: {grid_price} | Friend: {friend_price} | Profit: {profit}")
+        if local_price_to_store is None:
+            self._log("Failed to determine local price to store.")
+            return
+        current_screenshot = self.client.get_screenshot()
+        if current_screenshot is None:
+            self._log("Failed to get screenshot for final evaluation.")
+            return
+        scene_dims = current_screenshot.shape[:2]
+        center_px = (int(cx * scene_dims[1]), int(cy * scene_dims[0]))
+        self.state.update_candidates(
+            item_data["index"], local_price_to_store, friend_price, profit, center_px, scene_dims, is_owned=is_owned
+        )
+        if self.item_callback:
+            self.item_callback(
+                {
+                    "index": item_data["index"] + 1,
+                    "my_price": local_price_to_store,
+                    "friend_price": friend_price,
+                    "profit": profit,
+                    "is_owned": is_owned,
+                }
+            )
+        pydirectinput.press("esc")
+        time.sleep(config.DELAY_MINIMAL)
+        pydirectinput.press("esc")
+        time.sleep(config.DELAY_MINIMAL)
+
+    def _click_best_item(self) -> None:
+        """Navigates to the best item found during the scan."""
+        suggestion = self.state.suggested_action
+        if not suggestion:
+            return
+        if suggestion.get("is_owned"):
+            self._click_normalized(*config.OWNED_SECTION_ICON_POS)
+        else:
+            self._click_normalized(*config.MARKET_SECTION_ICON_POS)
+        center_px = suggestion["center"]
+        scene_dims = suggestion["scene_dims"]
+        nx = center_px[0] / scene_dims[1]
+        ny = center_px[1] / scene_dims[0]
+        self._log(f"Selecting target #{suggestion['index'] + 1}...")
+        self._click_normalized(nx, ny)
+        time.sleep(config.DELAY_MINIMAL)
+
+    def _click_normalized(self, x_pct: float, y_pct: float) -> None:
+        """Clicks a point on the client window using normalized coordinates.
+        :param x_pct: Horizontal percentage (0.0 to 1.0).
+        :param y_pct: Vertical percentage (0.0 to 1.0).
+        """
+        self.client.click(x_pct, y_pct)
 
     def _scan_friend_price(self, item_index: int = 0) -> Optional[int]:
         """Scans for the friend price with retries.
@@ -351,47 +438,3 @@ class AutomationController:
             attempt += 1
             time.sleep(config.DELAY_RETRY)
         return None
-
-    def _evaluate_item(
-        self,
-        index: int,
-        local_price: Optional[int],
-        friend_price: Optional[int],
-        center: Tuple[int, int],
-        scene_dims: Tuple[int, int],
-    ) -> None:
-        """Calculates profit and updates the best item and external callbacks.
-        :param index: Item index.
-        :param local_price: Extracted local price.
-        :param friend_price: Extracted friend's price.
-        :param center: Item center coordinates.
-        :param scene_dims: Scene dimensions.
-        """
-        profit = None
-        if local_price is not None and friend_price is not None:
-            profit = friend_price - local_price
-            self.state.update_candidates(index, local_price, friend_price, profit, center, scene_dims)
-        else:
-            self._log(f"Result #{index + 1} incomplete.")
-        if self.item_callback:
-            self.item_callback(
-                {
-                    "index": index + 1,
-                    "my_price": local_price,
-                    "friend_price": friend_price,
-                    "profit": profit,
-                }
-            )
-
-    def _click_best_item(self) -> None:
-        """Navigates to the best item found during the scan."""
-        suggestion = self.state.suggested_action
-        if not suggestion:
-            return
-        center_px = suggestion["center"]
-        scene_dims = suggestion["scene_dims"]
-        nx = center_px[0] / scene_dims[1]
-        ny = center_px[1] / scene_dims[0]
-        self._log(f"Selecting target #{suggestion['index'] + 1}...")
-        self._click_normalized(nx, ny)
-        time.sleep(config.DELAY_MINIMAL)

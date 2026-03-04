@@ -50,10 +50,7 @@ class GameClient:
         if self.hwnd:
             logger.info(f"Connected: '{self.window_title}'")
             return True
-        logger.info(
-            f"Window '{self.window_title}' missing. "
-            f"Searching executable '{self.exe_name}'..."
-        )
+        logger.info(f"Window '{self.window_title}' missing. Searching executable '{self.exe_name}'...")
         self.hwnd = self.find_window_by_executable(self.exe_name)
         if self.hwnd:
             title = win32gui.GetWindowText(self.hwnd)
@@ -180,10 +177,3 @@ class GameClient:
         time.sleep(config.DELAY_SHORT)
         pydirectinput.mouseUp()
         time.sleep(config.DELAY_SHORT)
-
-    def scroll(self, amount: int = -1) -> None:
-        """Simulates a mouse wheel scroll.
-        :param amount: Amount to scroll. Positive is up, negative is down.
-            Multiplied by 120 (one wheel notch).
-        """
-        win32api.mouse_event(win32con.MOUSEEVENTF_WHEEL, 0, 0, amount * 120, 0)

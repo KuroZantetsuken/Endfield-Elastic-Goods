@@ -48,6 +48,8 @@ class Config:
     """Hex color code for the digits in the friend price row."""
     MARKET_TEXT_COLOR: str = "#444444"
     """Hex color code for the 'Market' section text."""
+    OWNED_LOCAL_PRICE_COLOR: str = "#ffffff"
+    """Hex color code for the local price in the 'Owned' section."""
     # --- Dynamic Detection Proportions ---
     COLOR_ITEM_BORDER: str = "#abcd41"
     """Hex color code for the border at the bottom of every item card."""
@@ -57,14 +59,19 @@ class Config:
     """Target width of the border island as a percentage of screen width."""
     ITEM_PRICE_ROI_HEIGHT_PCT: float = 0.044
     """Height of the price ROI above the border island as a percentage of screen height."""
+    # Section Navigation and ROIs (%)
+    OWNED_SECTION_ICON_POS: Tuple[float, float] = (0.027, 0.263)
+    """(X, Y) coordinates for the 'Owned' section icon, normalized to screen dimensions."""
+    MARKET_SECTION_ICON_POS: Tuple[float, float] = (0.027, 0.380)
+    """(X, Y) coordinates for the 'Market' section icon, normalized to screen dimensions."""
+    OWNED_LOCAL_PRICE_ROI: Tuple[float, float, float, float] = (0.774, 0.719, 0.818, 0.746)
+    """(Left, Top, Right, Bottom) coordinates for the local price in 'Owned' section, normalized to screen dimensions."""
     # Friend View Coordinates (%)
     FRIEND_BUTTON_POS: Tuple[float, float] = (0.774, 0.638)
     """(X, Y) coordinates for the 'Friend Price' button, in percentage ratios to the screen dimensions."""
     FRIEND_PRICE_ROI: Tuple[float, float, float, float] = (0.586, 0.419, 0.670, 0.436)
     """(Left, Top, Right, Bottom) coordinates for the friend price value, in percentage ratios to the screen dimensions."""
     # --- Automation Timing (Seconds) ---
-    DELAY_SCROLL_SETTLE: float = 1.0
-    """Time to wait for the grid to settle after scrolling."""
     DELAY_RETRY: float = 0.1
     """Minimal retry delay for operations."""
     DELAY_MINIMAL: float = 0.001
