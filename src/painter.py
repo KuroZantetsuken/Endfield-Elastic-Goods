@@ -31,19 +31,13 @@ class HUDPainter:
             self._back_buffer = dpg.add_draw_node(parent="PrimaryWindow")
         if self._front_buffer is None:
             self._front_buffer = dpg.add_draw_node(parent="PrimaryWindow")
-        target_node = (
-            self._front_buffer if self._active_buffer == 1 else self._back_buffer
-        )
-        visible_node = (
-            self._back_buffer if self._active_buffer == 1 else self._front_buffer
-        )
+        target_node = self._front_buffer if self._active_buffer == 1 else self._back_buffer
+        visible_node = self._back_buffer if self._active_buffer == 1 else self._front_buffer
         if target_node is not None:
             dpg.delete_item(target_node, children_only=True)
         w, h = dpg.get_viewport_width(), dpg.get_viewport_height()
         is_light = current_theme == "light"
-        accent_color = (
-            config.COLORS["accent_light"] if is_light else config.COLORS["accent_dark"]
-        )
+        accent_color = config.COLORS["accent_light"] if is_light else config.COLORS["accent_dark"]
         line_spacing = config.HUD_LINE_SPACING
         h_start = int(h * 0.3)
         bands = config.HUD_BANDS
@@ -82,11 +76,9 @@ class HUDPainter:
                     )
         margin = config.HUD_MARGIN
         size = config.HUD_VIEWFINDER_SIZE
-        color_yellow = (config.COLORS["yellow"])
-        color_yellow_dim = (config.COLORS["yellow"])
-        line_color = (
-            config.COLORS["line_light"] if is_light else config.COLORS["line_dark"]
-        )
+        color_yellow = config.COLORS["yellow"]
+        color_yellow_dim = config.COLORS["yellow"]
+        line_color = config.COLORS["line_light"] if is_light else config.COLORS["line_dark"]
         if target_node is not None:
             dpg.draw_polygon(
                 [
