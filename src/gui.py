@@ -42,11 +42,14 @@ class EndfieldGUI:
         self.is_running: bool = False
         self._row_items: Dict[int, Any] = {}
         self._owned_row_items: Dict[int, Any] = {}
-        self.font_header: Optional[Union[int, str]] = None
-        self.font_tiny: Optional[Union[int, str]] = None
-        self.font_button: Optional[Union[int, str]] = None
-        self.font_data: Optional[Union[int, str]] = None
-        self.font_data_bold: Optional[Union[int, str]] = None
+        self.font_title: Optional[Union[int, str]] = None
+        self.font_digit_data: Optional[Union[int, str]] = None
+        self.font_digit_data_bold: Optional[Union[int, str]] = None
+        self.font_alpha_tiny: Optional[Union[int, str]] = None
+        self.font_alpha_data: Optional[Union[int, str]] = None
+        self.font_alpha_data_bold: Optional[Union[int, str]] = None
+        self.font_alpha_table_header: Optional[Union[int, str]] = None
+        self.font_alpha_header: Optional[Union[int, str]] = None
         self.admin_status: bool = is_admin()
         self.current_theme: str = theme_override if theme_override else get_system_theme()
         self.theme_manager: ThemeManager = ThemeManager()
@@ -147,7 +150,7 @@ class EndfieldGUI:
             self.overlay = ScanOverlay(self)
         try:
             if dpg.does_item_exist("PrimaryWindow"):
-                self.overlay.show(font_header=self.font_header, font_status=self.font_data)
+                self.overlay.show(font_header=self.font_alpha_header, font_status=self.font_alpha_data)
         except Exception:
             pass
         self.is_running = True
@@ -160,16 +163,23 @@ class EndfieldGUI:
 
     def setup_fonts(self) -> None:
         """Load and register all application fonts."""
-        font_path_reg = resource_path("fonts/Novecento sans Normal Regular.ttf")
-        font_path_bold = resource_path("fonts/Novecento sans Normal Bold.ttf")
+        font_path_digit_reg = resource_path("fonts/Novecento sans Normal Regular.ttf")
+        font_path_digit_bold = resource_path("fonts/Novecento sans Normal Bold.ttf")
+        font_path_alpha = resource_path("fonts/NotoSans-Regular.ttf")
+        font_path_alpha_bold = resource_path("fonts/NotoSans-Bold.ttf")
         with dpg.font_registry():
-            if os.path.exists(font_path_reg):
-                self.font_tiny = dpg.add_font(font_path_reg, 11)
-                self.font_data = dpg.add_font(font_path_reg, 20)
-            if os.path.exists(font_path_bold):
-                self.font_header = dpg.add_font(font_path_bold, 28)
-                self.font_button = dpg.add_font(font_path_bold, 18)
-                self.font_data_bold = dpg.add_font(font_path_bold, 20)
+            if os.path.exists(font_path_digit_reg):
+                self.font_digit_data = dpg.add_font(font_path_digit_reg, 20)
+            if os.path.exists(font_path_digit_bold):
+                self.font_title = dpg.add_font(font_path_digit_bold, 28)
+                self.font_digit_data_bold = dpg.add_font(font_path_digit_bold, 20)
+            if os.path.exists(font_path_alpha):
+                self.font_alpha_tiny = dpg.add_font(font_path_alpha, 11)
+                self.font_alpha_data = dpg.add_font(font_path_alpha, 20)
+            if os.path.exists(font_path_alpha_bold):
+                self.font_alpha_data_bold = dpg.add_font(font_path_alpha_bold, 20)
+                self.font_alpha_table_header = dpg.add_font(font_path_alpha_bold, 18)
+                self.font_alpha_header = dpg.add_font(font_path_alpha_bold, 28)
 
     def toggle_theme(self) -> None:
         """Switch between light and dark themes and re-apply styling."""
@@ -244,8 +254,8 @@ class EndfieldGUI:
                             dpg.add_theme_style(dpg.mvStyleVar_CellPadding, 8, 8)
                             dpg.add_theme_style(dpg.mvStyleVar_ScrollbarSize, 0)
                     dpg.bind_item_theme(table, t_theme)
-                    if self.font_button:
-                        dpg.bind_item_font(table, self.font_button)
+                    if self.font_alpha_table_header:
+                        dpg.bind_item_font(table, self.font_alpha_table_header)
             self._update_titlebar(is_light)
             self.draw_decorations()
 
@@ -300,18 +310,18 @@ class EndfieldGUI:
             with dpg.group(indent=config.HUD_MARGIN + 10):
                 dpg.add_spacer(height=8)
                 t = dpg.add_text("ENDFIELD // ELASTIC GOODS", tag="main_title")
-                if self.font_header:
-                    dpg.bind_item_font(t, self.font_header)
+                if self.font_title:
+                    dpg.bind_item_font(t, self.font_title)
                 dpg.add_text("AUTOMATED PROFIT CALCULATOR", tag="accent_subtitle")
                 dpg.bind_item_theme(dpg.last_item(), self.theme_manager.accent_text_theme)
-                if self.font_tiny:
-                    dpg.bind_item_font(dpg.last_item(), self.font_tiny)
+                if self.font_alpha_tiny:
+                    dpg.bind_item_font(dpg.last_item(), self.font_alpha_tiny)
             dpg.add_separator()
             with dpg.group(indent=config.HUD_MARGIN + 10):
                 dpg.add_text("CONTROLS", tag="accent_control_panel")
                 dpg.bind_item_theme(dpg.last_item(), self.theme_manager.accent_text_theme)
-                if self.font_tiny:
-                    dpg.bind_item_font(dpg.last_item(), self.font_tiny)
+                if self.font_alpha_tiny:
+                    dpg.bind_item_font(dpg.last_item(), self.font_alpha_tiny)
                 dpg.add_spacer(height=8)
                 if not self.admin_status:
                     btn = dpg.add_button(
@@ -331,8 +341,8 @@ class EndfieldGUI:
                         tag="hero_execute_btn",
                     )
                     dpg.bind_item_theme(btn, self.theme_manager.yellow_btn_theme)
-                if self.font_header:
-                    dpg.bind_item_font(btn, self.font_header)
+                if self.font_title:
+                    dpg.bind_item_font(btn, self.font_title)
                 dpg.add_spacer(height=8)
                 with dpg.group(horizontal=True):
                     bt = dpg.add_button(
@@ -341,17 +351,17 @@ class EndfieldGUI:
                         callback=self.toggle_theme,
                     )
                     dpg.bind_item_theme(bt, self.theme_manager.btn_theme)
-                    if self.font_tiny:
-                        dpg.bind_item_font(bt, self.font_tiny)
+                    if self.font_alpha_tiny:
+                        dpg.bind_item_font(bt, self.font_alpha_tiny)
                     dpg.add_text("IDLE", tag="status_text")
                     dpg.bind_item_theme(dpg.last_item(), self.theme_manager.accent_text_theme)
-                    if self.font_tiny:
-                        dpg.bind_item_font(dpg.last_item(), self.font_tiny)
+                    if self.font_alpha_tiny:
+                        dpg.bind_item_font(dpg.last_item(), self.font_alpha_tiny)
             dpg.add_separator()
             with dpg.group(tag="suggestion_group", show=False, indent=config.HUD_MARGIN + 10):
                 dpg.add_text("SUGGESTION", color=config.COLORS["text_accent_dark"])
-                if self.font_tiny:
-                    dpg.bind_item_font(dpg.last_item(), self.font_tiny)
+                if self.font_alpha_tiny:
+                    dpg.bind_item_font(dpg.last_item(), self.font_alpha_tiny)
                 with dpg.table(
                     header_row=False,
                     borders_innerH=False,
@@ -377,8 +387,8 @@ class EndfieldGUI:
                                     dpg.last_item(),
                                     self.theme_manager.transparent_btn_theme,
                                 )
-                                if self.font_data:
-                                    dpg.bind_item_font(dpg.last_item(), self.font_data)
+                                if self.font_digit_data:
+                                    dpg.bind_item_font(dpg.last_item(), self.font_digit_data)
                             with dpg.group(horizontal=False):
                                 dpg.bind_item_theme(dpg.last_item(), tight_spacing_theme)
                                 with dpg.group(horizontal=True):
@@ -391,8 +401,8 @@ class EndfieldGUI:
                                         "sugg_act_low_1",
                                         self.theme_manager.transparent_btn_theme,
                                     )
-                                    if self.font_header:
-                                        dpg.bind_item_font(dpg.last_item(), self.font_header)
+                                    if self.font_alpha_header:
+                                        dpg.bind_item_font(dpg.last_item(), self.font_alpha_header)
                                 with dpg.group(horizontal=True):
                                     dpg.add_button(
                                         label="",
@@ -403,8 +413,8 @@ class EndfieldGUI:
                                         "sugg_act_low_2",
                                         self.theme_manager.transparent_btn_theme,
                                     )
-                                    if self.font_data:
-                                        dpg.bind_item_font(dpg.last_item(), self.font_data)
+                                    if self.font_alpha_data:
+                                        dpg.bind_item_font(dpg.last_item(), self.font_alpha_data)
                         with dpg.group(horizontal=False):
                             with dpg.group(horizontal=True):
                                 dpg.add_button(
@@ -415,8 +425,8 @@ class EndfieldGUI:
                                     dpg.last_item(),
                                     self.theme_manager.transparent_btn_theme,
                                 )
-                                if self.font_data:
-                                    dpg.bind_item_font(dpg.last_item(), self.font_data)
+                                if self.font_digit_data:
+                                    dpg.bind_item_font(dpg.last_item(), self.font_digit_data)
                             with dpg.group(horizontal=False):
                                 dpg.bind_item_theme(dpg.last_item(), tight_spacing_theme)
                                 with dpg.group(horizontal=True):
@@ -429,8 +439,8 @@ class EndfieldGUI:
                                         "sugg_act_med_1",
                                         self.theme_manager.transparent_btn_theme,
                                     )
-                                    if self.font_header:
-                                        dpg.bind_item_font(dpg.last_item(), self.font_header)
+                                    if self.font_alpha_header:
+                                        dpg.bind_item_font(dpg.last_item(), self.font_alpha_header)
                                 with dpg.group(horizontal=True):
                                     dpg.add_button(
                                         label="",
@@ -441,8 +451,8 @@ class EndfieldGUI:
                                         "sugg_act_med_2",
                                         self.theme_manager.transparent_btn_theme,
                                     )
-                                    if self.font_data:
-                                        dpg.bind_item_font(dpg.last_item(), self.font_data)
+                                    if self.font_alpha_data:
+                                        dpg.bind_item_font(dpg.last_item(), self.font_alpha_data)
                         with dpg.group(horizontal=False):
                             with dpg.group(horizontal=True):
                                 dpg.add_button(
@@ -453,8 +463,8 @@ class EndfieldGUI:
                                     dpg.last_item(),
                                     self.theme_manager.transparent_btn_theme,
                                 )
-                                if self.font_data:
-                                    dpg.bind_item_font(dpg.last_item(), self.font_data)
+                                if self.font_digit_data:
+                                    dpg.bind_item_font(dpg.last_item(), self.font_digit_data)
                             with dpg.group(horizontal=False):
                                 dpg.bind_item_theme(dpg.last_item(), tight_spacing_theme)
                                 with dpg.group(horizontal=True):
@@ -467,8 +477,8 @@ class EndfieldGUI:
                                         "sugg_act_high_1",
                                         self.theme_manager.transparent_btn_theme,
                                     )
-                                    if self.font_header:
-                                        dpg.bind_item_font(dpg.last_item(), self.font_header)
+                                    if self.font_alpha_header:
+                                        dpg.bind_item_font(dpg.last_item(), self.font_alpha_header)
                                 with dpg.group(horizontal=True):
                                     dpg.add_button(
                                         label="",
@@ -479,15 +489,15 @@ class EndfieldGUI:
                                         "sugg_act_high_2",
                                         self.theme_manager.transparent_btn_theme,
                                     )
-                                    if self.font_data:
-                                        dpg.bind_item_font(dpg.last_item(), self.font_data)
+                                    if self.font_alpha_data:
+                                        dpg.bind_item_font(dpg.last_item(), self.font_alpha_data)
             dpg.add_separator(tag="suggestion_separator", show=False)
             with dpg.child_window(border=False, width=-1, height=-1, no_scrollbar=True):
                 with dpg.group(tag="owned_section", show=False):
                     dpg.add_text("OWNED", tag="accent_owned_header", indent=config.HUD_MARGIN + 10)
                     dpg.bind_item_theme(dpg.last_item(), self.theme_manager.accent_text_theme)
-                    if self.font_tiny:
-                        dpg.bind_item_font(dpg.last_item(), self.font_tiny)
+                    if self.font_alpha_tiny:
+                        dpg.bind_item_font(dpg.last_item(), self.font_alpha_tiny)
                     with dpg.table(
                         header_row=True,
                         tag="owned_items_table",
@@ -508,8 +518,8 @@ class EndfieldGUI:
                     dpg.add_spacer(height=8)
                 dpg.add_text("MARKET", tag="accent_market_header", indent=config.HUD_MARGIN + 10)
                 dpg.bind_item_theme(dpg.last_item(), self.theme_manager.accent_text_theme)
-                if self.font_tiny:
-                    dpg.bind_item_font(dpg.last_item(), self.font_tiny)
+                if self.font_alpha_tiny:
+                    dpg.bind_item_font(dpg.last_item(), self.font_alpha_tiny)
                 with dpg.table(
                     header_row=True,
                     tag="items_table",
@@ -624,17 +634,17 @@ class EndfieldGUI:
                     else:
                         dpg.bind_item_theme(tag_1, self.theme_manager.buy_btn_theme)
                     dpg.configure_item(tag_1, label=line1)
-                    if self.font_data_bold:
-                        dpg.bind_item_font(tag_1, self.font_data_bold)
+                    if self.font_alpha_data_bold:
+                        dpg.bind_item_font(tag_1, self.font_alpha_data_bold)
                     dpg.configure_item(tag_2, label=line2)
                     dpg.bind_item_theme(tag_2, self.theme_manager.transparent_btn_theme)
-                    if self.font_data:
-                        dpg.bind_item_font(tag_2, self.font_data)
+                    if self.font_alpha_data:
+                        dpg.bind_item_font(tag_2, self.font_alpha_data)
                 else:
                     dpg.configure_item(tag_1, label="WAIT")
                     dpg.bind_item_theme(tag_1, self.theme_manager.transparent_btn_theme)
-                    if self.font_data_bold:
-                        dpg.bind_item_font(tag_1, self.font_data_bold)
+                    if self.font_alpha_data_bold:
+                        dpg.bind_item_font(tag_1, self.font_alpha_data_bold)
                     dpg.configure_item(tag_2, label="")
 
     def _apply_win32_overlay_fix(self) -> None:
@@ -771,25 +781,25 @@ class EndfieldGUI:
                 dpg.add_spacer(width=2)
                 tidx = dpg.add_text(f"{idx:02d}", color=text_color)
                 tags["text_items"].append(tidx)
-                if self.font_data:
-                    dpg.bind_item_font(tidx, self.font_data)
+                if self.font_digit_data:
+                    dpg.bind_item_font(tidx, self.font_digit_data)
             for key in ["my_price", "friend_price"]:
                 val = str(item[key] if item[key] is not None else "---")
                 t = dpg.add_text(val, color=text_color)
                 tags["text_items"].append(t)
-                if self.font_data:
-                    dpg.bind_item_font(t, self.font_data)
+                if self.font_digit_data:
+                    dpg.bind_item_font(t, self.font_digit_data)
             pc = text_color
             if is_owned and prof is not None and prof >= config.TIER_B_PROFIT_MIN:
                 pc = config.COLORS["pink"]
             val_str = f"{prof:+d}" if (prof is not None and prof != 0) else ("0" if prof == 0 else "---")
             tp = dpg.add_text(val_str, color=pc)
             tags["profit_text"] = tp
-            if self.font_data:
-                dpg.bind_item_font(tp, self.font_data)
+            if self.font_digit_data:
+                dpg.bind_item_font(tp, self.font_digit_data)
             if is_owned and prof is not None and prof >= config.TIER_B_PROFIT_MIN:
-                if self.font_data_bold:
-                    dpg.bind_item_font(tp, self.font_data_bold)
+                if self.font_digit_data_bold:
+                    dpg.bind_item_font(tp, self.font_digit_data_bold)
                 dpg.bind_item_theme(tags["status_btn"], self.theme_manager.create_winner_theme(config.COLORS["pink"]))
         if is_owned:
             self._owned_row_items[idx] = tags
@@ -815,8 +825,8 @@ class EndfieldGUI:
                                 self.theme_manager.create_winner_theme(config.COLORS["pink"]),
                             )
                             dpg.configure_item(tags["profit_text"], color=config.COLORS["pink"])
-                            if self.font_data_bold:
-                                dpg.bind_item_font(tags["profit_text"], self.font_data_bold)
+                            if self.font_digit_data_bold:
+                                dpg.bind_item_font(tags["profit_text"], self.font_digit_data_bold)
             prices = [int(i["my_price"]) for i in market_results if i.get("my_price") is not None]
             if prices:
                 min_p = min(prices)
@@ -831,8 +841,8 @@ class EndfieldGUI:
                         )
                         if len(tags["text_items"]) > 1:
                             dpg.configure_item(tags["text_items"][1], color=config.COLORS["cyan"])
-                            if self.font_data_bold:
-                                dpg.bind_item_font(tags["text_items"][1], self.font_data_bold)
+                            if self.font_digit_data_bold:
+                                dpg.bind_item_font(tags["text_items"][1], self.font_digit_data_bold)
             self._highlighted = True
         elif st == "INITIALIZING...":
             self._highlighted = False

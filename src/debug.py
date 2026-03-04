@@ -25,7 +25,7 @@ def run_snapshot_mode(app: Any, target: str = "main") -> None:
         if not app.overlay:
             app.overlay = ScanOverlay(app)
         if dpg.does_item_exist("PrimaryWindow"):
-            app.overlay.show(font_header=app.font_header, font_status=app.font_data)
+            app.overlay.show(font_header=app.font_alpha_header, font_status=app.font_alpha_data)
         app.overlay.update_status("SNAPSHOT MODE")
         start_wait = time.time()
         while time.time() - start_wait < config.DELAY_OVERLAY_TRANSITION + 0.5:
@@ -63,7 +63,7 @@ def run_debug_sequence(app: Any, capture: bool = True) -> None:
     if not app.overlay:
         app.overlay = ScanOverlay(app)
     if dpg.does_item_exist("PrimaryWindow"):
-        app.overlay.show(font_header=app.font_header, font_status=app.font_data)
+        app.overlay.show(font_header=app.font_alpha_header, font_status=app.font_alpha_data)
     app.overlay.update_status("DEBUG SCANNING...")
     for _ in range(30):
         app._handle_ui_events()
