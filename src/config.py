@@ -46,6 +46,8 @@ class Config:
     """Hex color code for item price tags on the grid."""
     COLOR_FRIEND_PRICE: str = "#444444"
     """Hex color code for the digits in the friend price row."""
+    MARKET_TEXT_COLOR: str = "#444444"
+    """Hex color code for the 'Market' section text."""
     # --- Dynamic Detection Proportions ---
     COLOR_ITEM_BORDER: str = "#abcd41"
     """Hex color code for the border at the bottom of every item card."""
@@ -98,8 +100,10 @@ class Config:
     DEBUG_MODE: bool = False
     """Global debug flag, enabled via CLI argument."""
     # --- Asset Paths ---
-    FONT_PATH: str = resource_path("fonts/Novecento sans Normal Regular.ttf")
+    DIGIT_FONT_PATH: str = resource_path("fonts/Novecento sans Normal Regular.ttf")
     """Path to the font file used for generating digit templates."""
+    ALPHABET_FONT_PATH: str = resource_path("fonts/NotoSans-Regular.ttf")
+    """Path to the font file used for generating letter templates."""
     LARGE_FONT_SIZE: int = 100
     """Font size used for high-quality template generation before downsampling."""
     # --- Color Palette (RGB/RGBA) ---
