@@ -203,15 +203,7 @@ class EndfieldGUI:
                 dpg.configure_item("theme_toggle", label=f"THEME: {self.current_theme.upper()}")
             accent_ids = [
                 "accent_subtitle",
-                "accent_sys_status",
                 "accent_control_panel",
-                "accent_version",
-                "accent_sys_rdy",
-                "accent_diagnostics",
-                "diag_admin",
-                "diag_net",
-                "diag_uptime",
-                "accent_scan_results",
             ]
             for aid in accent_ids:
                 if dpg.does_item_exist(aid):
@@ -605,8 +597,6 @@ class EndfieldGUI:
         self._process_status_messages()
         self._process_new_items()
         self._update_automation_results()
-        if dpg.does_item_exist("diag_uptime"):
-            dpg.set_value("diag_uptime", f"    UPTIME: {int(time.time() - self.start_time)}S")
         if self._tiered_suggestions and dpg.does_item_exist("suggestion_group"):
             if not dpg.is_item_shown("suggestion_group"):
                 dpg.show_item("suggestion_group")
