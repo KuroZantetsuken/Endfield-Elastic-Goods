@@ -98,59 +98,92 @@ class ScanOverlay:
                         dpg.add_theme_style(dpg.mvStyleVar_WindowBorderSize, 0)
                         dpg.add_theme_style(dpg.mvStyleVar_ItemSpacing, 4, -4)
                         dpg.add_theme_style(dpg.mvStyleVar_FramePadding, 0, 0)
+                        dpg.add_theme_style(dpg.mvStyleVar_CellPadding, 0, 0)
                 dpg.bind_item_theme("OverlayUI", overlay_theme)
-                with dpg.table(header_row=False, width=screen_width):
+                with dpg.table(
+                    header_row=False,
+                    width=screen_width,
+                    borders_innerH=False,
+                    borders_outerH=False,
+                    borders_innerV=False,
+                    borders_outerV=False,
+                    pad_outerX=False,
+                ):
                     dpg.add_table_column(width_stretch=True)
-                    dpg.add_table_column(width_fixed=True)
+                    dpg.add_table_column(width_fixed=True, init_width_or_weight=330)
+                    dpg.add_table_column(width_fixed=True, init_width_or_weight=400)
                     dpg.add_table_column(width_stretch=True)
                     with dpg.table_row():
                         dpg.add_text("")
-                        with dpg.group(horizontal=True):
-                            with dpg.group():
-                                t1 = dpg.add_text(
-                                    "SCAN IN PROGRESS",
-                                    color=config.COLORS["yellow"],
-                                )
-                                dpg.add_text(
-                                    "",
-                                    tag="OverlayHistory1",
-                                    color=(*config.COLORS["white"], 40),
-                                )
-                                dpg.add_text(
-                                    "",
-                                    tag="OverlayHistory2",
-                                    color=(*config.COLORS["white"], 80),
-                                )
-                                dpg.add_text(
-                                    "",
-                                    tag="OverlayHistory3",
-                                    color=(*config.COLORS["white"], 120),
-                                )
-                                dpg.add_text(
-                                    "",
-                                    tag="OverlayHistory4",
-                                    color=(*config.COLORS["white"], 160),
-                                )
-                                dpg.add_text("INITIALIZING...", tag="OverlayStatus")
-                                if font_header:
-                                    dpg.bind_item_font(t1, font_header)
-                                if font_status:
-                                    for i in range(1, 5):
-                                        dpg.bind_item_font(f"OverlayHistory{i}", font_status)
-                                    dpg.bind_item_font("OverlayStatus", font_status)
-                            dpg.add_spacer(width=80)
-                            with dpg.group():
-                                t2 = dpg.add_text(
-                                    "USER INPUT BLOCKED",
-                                    color=config.COLORS["critical"],
-                                )
-                                t3 = dpg.add_text(
-                                    "HOLD ESC TO TERMINATE",
-                                    color=config.COLORS["critical"],
-                                )
-                                if font_status:
-                                    dpg.bind_item_font(t2, font_status)
-                                    dpg.bind_item_font(t3, font_status)
+                        with dpg.group():
+                            with dpg.group(horizontal=True):
+                                bar_btn = dpg.add_button(width=4, height=52)
+                                with dpg.theme() as critical_bar_theme:
+                                    with dpg.theme_component(dpg.mvButton):
+                                        dpg.add_theme_color(dpg.mvThemeCol_Button, config.COLORS["critical"])
+                                        dpg.add_theme_color(dpg.mvThemeCol_ButtonHovered, config.COLORS["critical"])
+                                        dpg.add_theme_color(dpg.mvThemeCol_ButtonActive, config.COLORS["critical"])
+                                        dpg.add_theme_style(dpg.mvStyleVar_FrameRounding, 0)
+                                        dpg.add_theme_style(dpg.mvStyleVar_FrameBorderSize, 0)
+                                dpg.bind_item_theme(bar_btn, critical_bar_theme)
+                                dpg.add_spacer(width=6)
+                                with dpg.group():
+                                    t2 = dpg.add_text(
+                                        "USER INPUT BLOCKED",
+                                        color=config.COLORS["critical"],
+                                    )
+                                    is_light = self.gui_parent.current_theme == "light"
+                                    accent_key = "text_accent_dark" if is_light else "text_accent_light"
+                                    accent = config.COLORS[accent_key]
+                                    t3 = dpg.add_text("HOLD ESC TO TERMINATE", color=accent)
+                                    if font_header:
+                                        dpg.bind_item_font(t2, font_header)
+                                    if font_status:
+                                        dpg.bind_item_font(t3, font_status)
+                        with dpg.group():
+                            with dpg.group(horizontal=True):
+                                yellow_bar = dpg.add_button(width=4, height=116)
+                                with dpg.theme() as yellow_bar_theme:
+                                    with dpg.theme_component(dpg.mvButton):
+                                        dpg.add_theme_color(dpg.mvThemeCol_Button, config.COLORS["yellow"])
+                                        dpg.add_theme_color(dpg.mvThemeCol_ButtonHovered, config.COLORS["yellow"])
+                                        dpg.add_theme_color(dpg.mvThemeCol_ButtonActive, config.COLORS["yellow"])
+                                        dpg.add_theme_style(dpg.mvStyleVar_FrameRounding, 0)
+                                        dpg.add_theme_style(dpg.mvStyleVar_FrameBorderSize, 0)
+                                dpg.bind_item_theme(yellow_bar, yellow_bar_theme)
+                                dpg.add_spacer(width=6)
+                                with dpg.group():
+                                    t1 = dpg.add_text(
+                                        "SCAN IN PROGRESS",
+                                        color=config.COLORS["yellow"],
+                                    )
+                                    dpg.add_text(
+                                        "",
+                                        tag="OverlayHistory1",
+                                        color=(*config.COLORS["white"], 40),
+                                    )
+                                    dpg.add_text(
+                                        "",
+                                        tag="OverlayHistory2",
+                                        color=(*config.COLORS["white"], 80),
+                                    )
+                                    dpg.add_text(
+                                        "",
+                                        tag="OverlayHistory3",
+                                        color=(*config.COLORS["white"], 120),
+                                    )
+                                    dpg.add_text(
+                                        "",
+                                        tag="OverlayHistory4",
+                                        color=(*config.COLORS["white"], 160),
+                                    )
+                                    dpg.add_text("INITIALIZING...", tag="OverlayStatus")
+                                    if font_header:
+                                        dpg.bind_item_font(t1, font_header)
+                                    if font_status:
+                                        for i in range(1, 5):
+                                            dpg.bind_item_font(f"OverlayHistory{i}", font_status)
+                                        dpg.bind_item_font("OverlayStatus", font_status)
                         dpg.add_text("")
         dpg.set_primary_window("OverlayUI", True)
         self.gui_parent._pending_win32_fix = True
