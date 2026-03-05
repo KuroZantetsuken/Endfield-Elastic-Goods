@@ -169,10 +169,10 @@ class EndfieldGUI:
         font_path_alpha_bold = resource_path("fonts/NotoSans-Bold.ttf")
         with dpg.font_registry():
             if os.path.exists(font_path_digit_reg):
-                self.font_digit_data = dpg.add_font(font_path_digit_reg, 20)
+                self.font_digit_data = dpg.add_font(font_path_digit_reg, 21)
             if os.path.exists(font_path_digit_bold):
                 self.font_title = dpg.add_font(font_path_digit_bold, 28)
-                self.font_digit_data_bold = dpg.add_font(font_path_digit_bold, 20)
+                self.font_digit_data_bold = dpg.add_font(font_path_digit_bold, 21)
             if os.path.exists(font_path_alpha):
                 self.font_alpha_tiny = dpg.add_font(font_path_alpha, 11)
                 self.font_alpha_data = dpg.add_font(font_path_alpha, 20)
