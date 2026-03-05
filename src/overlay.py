@@ -47,7 +47,7 @@ class ScanOverlay:
         try:
             monitor_info = win32api.GetMonitorInfo(win32api.MonitorFromPoint((0, 0), 1))
             monitor_area = monitor_info["Monitor"]
-            left, top, right, bottom = monitor_area
+            left, top, right, _ = monitor_area
             screen_width = right - left
         except Exception:
             screen_width = ctypes.windll.user32.GetSystemMetrics(0)

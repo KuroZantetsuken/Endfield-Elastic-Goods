@@ -55,7 +55,6 @@ class EndfieldGUI:
         self.theme_manager: ThemeManager = ThemeManager()
         self.painter: HUDPainter = HUDPainter()
         self.overlay: Optional[ScanOverlay] = None
-        self.start_time: float = time.time()
         self._all_items: List[Dict[str, Any]] = []
         self._highlighted: bool = False
         self._winner_index: int = -1
@@ -656,7 +655,7 @@ class EndfieldGUI:
                 return
             self._restore_rect = win32gui.GetWindowRect(hwnd)
             m_info = win32api.GetMonitorInfo(win32api.MonitorFromPoint((0, 0), 1))["Monitor"]
-            left, top, right, bottom = m_info
+            left, top, right, _ = m_info
             width, height = right - left, config.OVERLAY_HEIGHT_PX
             win32gui.SetWindowLong(
                 hwnd,
