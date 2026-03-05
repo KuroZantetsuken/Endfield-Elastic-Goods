@@ -243,18 +243,6 @@ class VisionEngine:
                 return (cy + ch / 2.0) / float(height)
         return None
 
-    def find_text(
-        self,
-        image: ImageArray,
-        target_text: str,
-        hex_color: str,
-        tolerance: int = config.COLOR_MATCH_TOLERANCE,
-        debug_name: Optional[str] = None,
-    ) -> bool:
-        mask = self.create_color_mask(image, hex_target=hex_color, tolerance=tolerance)
-        recognized = self.recognize_text(mask)
-        return target_text.lower() in recognized.lower()
-
     def cluster_text_elements(
         self,
         rects: List[Tuple[int, int, int, int]],
