@@ -26,6 +26,10 @@ def run_snapshot_mode(app: Any, target: str = "main") -> None:
             app.overlay = ScanOverlay(app)
         if dpg.does_item_exist("PrimaryWindow"):
             app.overlay.show(font_header=app.font_alpha_header, font_status=app.font_alpha_data)
+        app.overlay.update_status("INITIALIZING...")
+        app.overlay.update_status("SCANNING GRID [1/12]")
+        app.overlay.update_status("PROCESSING ITEM: LONG NAME TO TEST WIDTH")
+        app.overlay.update_status("ANALYZING PIXELS...")
         app.overlay.update_status("SNAPSHOT MODE")
         start_wait = time.time()
         while time.time() - start_wait < config.DELAY_OVERLAY_TRANSITION + 0.5:
