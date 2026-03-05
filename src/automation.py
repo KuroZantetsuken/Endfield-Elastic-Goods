@@ -4,7 +4,7 @@ interaction, and safety components.
 """
 
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import numpy as np
@@ -33,8 +33,6 @@ class ScanState:
     min_local_price: float = float("inf")
     best_sell_item: Optional[Dict[str, Any]] = None
     best_buy_item: Optional[Dict[str, Any]] = None
-    owned_items: List[Dict[str, Any]] = field(default_factory=list)
-    market_items: List[Dict[str, Any]] = field(default_factory=list)
 
     def update_candidates(
         self,
@@ -65,10 +63,7 @@ class ScanState:
             "type": "SELL" if profit > 0 else "BUY",
             "is_owned": is_owned,
         }
-        if is_owned:
-            self.owned_items.append(item_data)
-        else:
-            self.market_items.append(item_data)
+        if not is_owned:
             if profit > self.max_profit:
                 self.max_profit = float(profit)
                 self.best_sell_item = item_data
