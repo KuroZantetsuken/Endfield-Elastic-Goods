@@ -435,7 +435,17 @@ class AutomationController:
                 crop, config.COLOR_FRIEND_PRICE, debug_name=f"slot_{item_index:02d}_friend_attempt_{attempt}_mask"
             )
             if price is not None:
-                return price
+                time.sleep(config.DELAY_RETRY)
+                second_screenshot = self.client.get_screenshot()
+                if second_screenshot is not None:
+                    second_crop = self.vision.crop_roi(second_screenshot, config.FRIEND_PRICE_ROI)
+                    second_price = self.vision.extract_numeric_value(
+                        second_crop,
+                        config.COLOR_FRIEND_PRICE,
+                        debug_name=f"slot_{item_index:02d}_friend_attempt_{attempt}_second_mask",
+                    )
+                    if second_price == price:
+                        return price
             attempt += 1
             time.sleep(config.DELAY_RETRY)
         return None
