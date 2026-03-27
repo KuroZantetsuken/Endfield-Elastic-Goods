@@ -21,31 +21,34 @@ def setup_logger(name: str = "EndfieldBot") -> logging.Logger:
     """
     logger_instance: logging.Logger = logging.getLogger(name)
     logger_instance.setLevel(logging.INFO)
-    from src.config import config
-
-    if config.DEBUG_MODE:
-        log_dir: str = "logs"
-        if not os.path.exists(log_dir):
-            os.makedirs(log_dir)
-        log_file: str = os.path.join(log_dir, "debug.log")
-        try:
-            with open(log_file, "w", encoding="utf-8") as f:
-                f.write("")
-        except Exception:
-            pass
-        file_handler: logging.FileHandler = logging.FileHandler(log_file)
-        file_handler.setLevel(logging.DEBUG)
-        file_formatter: logging.Formatter = logging.Formatter(
-            "[%(asctime)s] %(levelname)-8s // %(message)s", datefmt="%H:%M:%S"
-        )
-        file_handler.setFormatter(file_formatter)
-        logger_instance.addHandler(file_handler)
     console_handler: logging.StreamHandler = logging.StreamHandler(sys.stdout)
     console_handler.setLevel(logging.INFO)
     console_formatter: logging.Formatter = logging.Formatter("%(message)s", datefmt="%H:%M:%S")
     console_handler.setFormatter(console_formatter)
-    logger_instance.addHandler(console_handler)
+
+    if not logger_instance.handlers:
+        logger_instance.addHandler(console_handler)
     return logger_instance
+
+
+def enable_file_logging(logger_instance: logging.Logger) -> None:
+    """Enables file logging for debug mode."""
+    log_dir: str = "logs"
+    if not os.path.exists(log_dir):
+        os.makedirs(log_dir)
+    log_file: str = os.path.join(log_dir, "debug.log")
+    try:
+        with open(log_file, "w", encoding="utf-8") as f:
+            f.write("")
+    except Exception:
+        pass
+    file_handler: logging.FileHandler = logging.FileHandler(log_file)
+    file_handler.setLevel(logging.DEBUG)
+    file_formatter: logging.Formatter = logging.Formatter(
+        "[%(asctime)s] %(levelname)-8s // %(message)s", datefmt="%H:%M:%S"
+    )
+    file_handler.setFormatter(file_formatter)
+    logger_instance.addHandler(file_handler)
 
 
 def save_image(image: Any, filename: str, folder: str = "logs", debug_only: bool = False) -> Optional[str]:
