@@ -349,7 +349,7 @@ class AutomationController:
                 return
             sell_price = max(updated_local_price, friend_price)
             profit = sell_price - grid_price
-            local_price_to_store = updated_local_price
+            local_price_to_store = grid_price
             self._log(
                 f"Item #{item_data['index'] + 1} - Buy: {grid_price} | Updated Local: {updated_local_price} | Friend: {friend_price} | Profit: {profit}"
             )

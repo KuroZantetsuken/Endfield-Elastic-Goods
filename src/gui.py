@@ -509,7 +509,7 @@ class EndfieldGUI:
                         pad_outerX=True,
                     ):
                         dpg.add_table_column(label="      ID", width_fixed=True, init_width_or_weight=40)
-                        dpg.add_table_column(label="LOCAL", width_stretch=True, init_width_or_weight=1.0)
+                        dpg.add_table_column(label="BOUGHT", width_stretch=True, init_width_or_weight=1.0)
                         dpg.add_table_column(label="FRIEND", width_stretch=True, init_width_or_weight=1.0)
                         dpg.add_table_column(label="PROFIT", width_stretch=True, init_width_or_weight=1.0)
                     dpg.add_spacer(height=8)
@@ -570,7 +570,7 @@ class EndfieldGUI:
                     parent=table,
                 )
                 dpg.add_table_column(
-                    label="LOCAL",
+                    label="BOUGHT" if table == "owned_items_table" else "LOCAL",
                     width_stretch=True,
                     init_width_or_weight=1.0,
                     parent=table,
