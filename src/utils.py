@@ -19,28 +19,31 @@ def setup_logger(name: str = "EndfieldBot") -> logging.Logger:
     :return: The configured logging.Logger instance.
     :rtype: logging.Logger
     """
-    log_dir: str = "logs"
-    if not os.path.exists(log_dir):
-        os.makedirs(log_dir)
-    log_file: str = os.path.join(log_dir, "debug.log")
-    try:
-        with open(log_file, "w", encoding="utf-8") as f:
-            f.write("")
-    except Exception:
-        pass
     logger_instance: logging.Logger = logging.getLogger(name)
     logger_instance.setLevel(logging.INFO)
-    file_handler: logging.FileHandler = logging.FileHandler(log_file)
-    file_handler.setLevel(logging.DEBUG)
-    file_formatter: logging.Formatter = logging.Formatter(
-        "[%(asctime)s] %(levelname)-8s // %(message)s", datefmt="%H:%M:%S"
-    )
-    file_handler.setFormatter(file_formatter)
+    from src.config import config
+
+    if config.DEBUG_MODE:
+        log_dir: str = "logs"
+        if not os.path.exists(log_dir):
+            os.makedirs(log_dir)
+        log_file: str = os.path.join(log_dir, "debug.log")
+        try:
+            with open(log_file, "w", encoding="utf-8") as f:
+                f.write("")
+        except Exception:
+            pass
+        file_handler: logging.FileHandler = logging.FileHandler(log_file)
+        file_handler.setLevel(logging.DEBUG)
+        file_formatter: logging.Formatter = logging.Formatter(
+            "[%(asctime)s] %(levelname)-8s // %(message)s", datefmt="%H:%M:%S"
+        )
+        file_handler.setFormatter(file_formatter)
+        logger_instance.addHandler(file_handler)
     console_handler: logging.StreamHandler = logging.StreamHandler(sys.stdout)
     console_handler.setLevel(logging.INFO)
     console_formatter: logging.Formatter = logging.Formatter("%(message)s", datefmt="%H:%M:%S")
     console_handler.setFormatter(console_formatter)
-    logger_instance.addHandler(file_handler)
     logger_instance.addHandler(console_handler)
     return logger_instance
 
@@ -57,11 +60,11 @@ def save_image(image: Any, filename: str, folder: str = "logs", debug_only: bool
 
     import cv2
 
-    if debug_only:
-        from src.config import config
+    from src.config import config
 
-        if not config.DEBUG_MODE:
-            return None
+    if not config.DEBUG_MODE and (debug_only or folder == "logs"):
+        return None
+    if debug_only:
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         final_filename = f"{filename}_{timestamp}.png"
     else:
@@ -77,10 +80,6 @@ def save_image(image: Any, filename: str, folder: str = "logs", debug_only: bool
     except Exception as e:
         logger.error(f"Failed to save image {final_filename}: {e}")
         return None
-
-
-logger: logging.Logger = setup_logger()
-"""Global application logger instance."""
 
 
 def resource_path(relative_path: str) -> str:
@@ -117,6 +116,10 @@ def get_system_theme() -> str:
         return "light" if value == 1 else "dark"
     except Exception:
         return "dark"
+
+
+logger: logging.Logger = setup_logger()
+"""Global application logger instance."""
 
 
 class SafetyHandler:
